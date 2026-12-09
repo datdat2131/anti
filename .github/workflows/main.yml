@@ -1,0 +1,45 @@
+
+name: Build AntiAstrax
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build AntiAstrax
+        run: mvn -B clean package
+
+      - name: Find JAR
+        run: |
+          mkdir -p output
+          find target -maxdepth 1 -name "*.jar" \
+            ! -name "*-sources.jar" \
+            ! -name "*-javadoc.jar" \
+            -exec cp {} output/ \;
+
+          test -n "$(find output -name '*.jar')"
+
+      - name: Upload AntiAstrax
+        uses: actions/upload-artifact@v4
+        with:
+          name: AntiAstrax
+          path: output/*.jar
+          if-no-files-found: error
