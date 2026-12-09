@@ -1,0 +1,21 @@
+name: AstraGuard
+version: 0.1.0
+main: vn.astraguard.AstraGuard
+api-version: '1.21'
+description: Phat hien hack client / mod gian lan (fly, speed, reach, killaura, autoclicker, client brand)
+author: AstraX
+commands:
+  astraguard:
+    description: Quan ly AstraGuard
+    aliases: [ag]
+    usage: /astraguard help
+permissions:
+  astraguard.admin:
+    description: Dung moi lenh quan ly AstraGuard
+    default: op
+  astraguard.alerts:
+    description: Nhan canh bao nghi van hack
+    default: op
+  astraguard.bypass:
+    description: Khong bi kiem tra
+    default: false

@@ -1,0 +1,101 @@
+# ======================================================================
+#  AstraGuard - phát hiện hack client / mod gian lận
+#  MẶC ĐỊNH CHỈ CẢNH BÁO nhân viên (quyền astraguard.alerts), KHÔNG tự phạt.
+#  Hãy chạy vài ngày, xem /ag và file violations.log, chỉnh ngưỡng cho hợp rồi mới bật punish.
+# ======================================================================
+enabled: true
+
+# Bỏ qua kiểm tra khi người chơi lag nặng hoặc server đang lag (tránh báo oan)
+max-ping: 400          # ping (ms) cao hơn mức này thì không kiểm tra
+min-tps: 18.0          # TPS thấp hơn mức này thì không kiểm tra
+
+vl-decay: 1.0          # mỗi 30 giây mỗi loại VL giảm bấy nhiêu điểm
+log-file: true         # ghi mọi cảnh báo vào plugins/AstraGuard/violations.log
+
+punish:
+  enabled: false       # true = khi VL đạt punish-vl của một loại, chạy các lệnh commands của loại đó
+
+# ----------------------------------------------------------------------
+#  Kiểm tra client (tên client + kênh plugin-message của mod)
+#  Lưu ý: nhiều hack client GIẢ brand thành "vanilla", nên đây chỉ là lớp phụ.
+# ----------------------------------------------------------------------
+client:
+  notify-join: true        # báo nhân viên client của người chơi khi vào server
+  notify-vanilla: false    # true = báo cả người dùng vanilla
+  blocked-brands:          # tên client chứa các từ này sẽ bị tính vi phạm (không phân biệt hoa thường)
+    - wurst
+    - meteor
+    - impact
+    - aristois
+    - liquidbounce
+    - rusherhack
+    - salhack
+    - vape
+    - novoline
+    - sigma
+    - future
+    - inertia
+    - kami
+  blocked-channels:        # kênh mod bị chặn (vd World Downloader - ăn cắp bản đồ)
+    - wdl:init
+    - wdl|init
+    - wdl:request
+
+# ----------------------------------------------------------------------
+#  Từng loại kiểm tra. punish-vl: đạt VL này thì chạy commands (khi punish.enabled: true)
+#  Lệnh hỗ trợ {player} và {check}.
+# ----------------------------------------------------------------------
+checks:
+  client-brand:
+    enabled: true
+    vl: 10
+    punish-vl: 10
+    commands:
+      - "kick {player} Phat hien client gian lan"
+  client-channel:
+    enabled: true
+    vl: 10
+    punish-vl: 10
+    commands:
+      - "kick {player} Phat hien mod bi cam"
+
+  speed:
+    enabled: true
+    max-bps: 9.0           # tốc độ ngang tối đa (block/giây) khi chạy nhảy bình thường; tự nhân theo hiệu ứng Speed / walkSpeed
+    ice-multiplier: 1.7    # nhân thêm khi đứng trên băng
+    punish-vl: 25
+    commands:
+      - "kick {player} Phat hien hack (Speed)"
+
+  fly:
+    enabled: true
+    hover-ticks: 12        # lơ lửng đứng yên giữa không trung quá bấy nhiêu tick
+    max-rise: 1.6          # bay lên liên tục quá bấy nhiêu block mà không chạm đất (tự cộng thêm khi có Jump Boost)
+    punish-vl: 20
+    commands:
+      - "kick {player} Phat hien hack (Fly)"
+
+  reach:
+    enabled: true
+    max: 3.6               # tầm đánh tối đa (vanilla 3.0, cộng dư cho lag; tự cộng thêm theo ping)
+    punish-vl: 12
+    commands:
+      - "kick {player} Phat hien hack (Reach)"
+
+  killaura:
+    enabled: true
+    max-angle: 100.0       # đánh mục tiêu lệch hướng nhìn quá bấy nhiêu độ (nhiều lần liên tiếp)
+    multi-targets: 3       # đánh từ bấy nhiêu mục tiêu KHÁC NHAU trong 0.6 giây
+    punish-vl: 12
+    commands:
+      - "kick {player} Phat hien hack (KillAura)"
+
+  autoclicker:
+    enabled: true
+    max-cps: 22            # số lần vung tay tối đa mỗi giây
+    consistency-samples: 30
+    consistency-min-cps: 10
+    min-stddev-ms: 4.0     # độ lệch chuẩn khoảng cách giữa các lần bấm thấp hơn mức này = đều như máy
+    punish-vl: 25
+    commands:
+      - "kick {player} Phat hien hack (AutoClicker)"
