@@ -50,6 +50,26 @@ final class PlayerData {
     final ArrayDeque<Long> hitTimes = new ArrayDeque<>();
     final ArrayDeque<UUID> hitTargets = new ArrayDeque<>();
 
+    // xoay đầu (phát hiện aim snap)
+    final ArrayDeque<double[]> yawDeltas = new ArrayDeque<>();
+    boolean pendingSnap = false;
+    long snapTime = 0;
+    double snapDelta = 0;
+    int snapStrikes = 0;
+    long snapStrikeTime = 0;
+
+    // hitbox / đánh xuyên block / tỉ lệ trúng
+    int hitboxStrikes = 0;
+    long hitboxStrikeTime = 0;
+    int wallStrikes = 0;
+    long wallStrikeTime = 0;
+    int ratioSwings = 0;
+    int ratioHits = 0;
+    long ratioStart = 0;
+
+    // mod đã phát hiện bằng khóa dịch
+    final Set<String> mods = new LinkedHashSet<>();
+
     // vi phạm
     final Map<String, Double> vl = new HashMap<>();
     final Map<String, Long> lastAlert = new HashMap<>();

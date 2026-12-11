@@ -32,6 +32,13 @@ final class ClientListener implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (p.isOnline()) checkBrand(p);
         }, 60L);
+        // dò mod bằng khóa dịch (không bị giả brand đánh lừa)
+        if (plugin.scanner().enabled() && !p.hasPermission("astraguard.bypass")) {
+            long delay = Math.max(20L, plugin.getConfig().getLong("client.translation-check.delay-ticks", 80L));
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (p.isOnline()) plugin.scanner().scan(p);
+            }, delay);
+        }
     }
 
     @EventHandler
@@ -62,20 +69,65 @@ final class ClientListener implements Listener {
         String brand = p.getClientBrandName();
         d.brand = brand == null ? "?" : brand;
 
+        boolean vanilla = d.brand.equalsIgnoreCase("vanilla");
         if (plugin.getConfig().getBoolean("client.notify-join", true)) {
-            boolean vanilla = d.brand.equalsIgnoreCase("vanilla");
             if (!vanilla || plugin.getConfig().getBoolean("client.notify-vanilla", false)) {
-                plugin.violations().alertStaff("§7[AG] §f" + p.getName() + " §7dùng client: §e" + d.brand);
+                plugin.violations().alertStaff("§7[AG] §f" + p.getName() + " §7dùng client: §e" + d.brand
+                        + (vanilla ? "" : " §8(có mod)"));
             }
         }
 
-        if (!plugin.enabled("client-brand") || brand == null || plugin.skip(p, d)) return;
+        if (brand == null || plugin.skip(p, d)) return;
         String low = brand.toLowerCase(Locale.ROOT);
-        List<String> blocked = plugin.getConfig().getStringList("client.blocked-brands");
-        for (String b : blocked) {
-            if (b != null && !b.isEmpty() && low.contains(b.toLowerCase(Locale.ROOT))) {
-                plugin.violations().flag(p, "client-brand", plugin.num("client-brand", "vl", 10), "brand=" + brand);
-                return;
+
+        // 1) danh sách đen / danh sách trắng
+        if (plugin.enabled("client-brand")) {
+            String mode = plugin.getConfig().getString("client.brand-mode", "blacklist").toLowerCase(Locale.ROOT);
+            if (mode.equals("whitelist")) {
+                boolean ok = false;
+                for (String a : plugin.getConfig().getStringList("client.allowed-brands")) {
+                    if (a != null && !a.isEmpty() && low.contains(a.toLowerCase(Locale.ROOT))) {
+                        ok = true;
+                        break;
+                    }
+                }
+                if (!ok) {
+                    plugin.violations().flag(p, "client-brand", plugin.num("client-brand", "vl", 10),
+                            "brand không nằm trong danh sách cho phép: " + brand);
+                    return;
+                }
+            } else {
+                List<String> blocked = plugin.getConfig().getStringList("client.blocked-brands");
+                for (String b : blocked) {
+                    if (b != null && !b.isEmpty() && low.contains(b.toLowerCase(Locale.ROOT))) {
+                        plugin.violations().flag(p, "client-brand", plugin.num("client-brand", "vl", 10), "brand=" + brand);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // 2) giả brand: khai "vanilla" nhưng lại đăng ký kênh của mod
+        if (vanilla && plugin.enabled("client-spoof") && p.getUniqueId().getMostSignificantBits() != 0L) {
+            List<String> ignored = plugin.getConfig().getStringList("client.ignored-channels");
+            StringBuilder modChannels = new StringBuilder();
+            for (String ch : d.channels) {
+                String c = ch.toLowerCase(Locale.ROOT);
+                if (c.startsWith("minecraft:") || c.equals("minecraft:brand")) continue;
+                boolean skip = false;
+                for (String ig : ignored) {
+                    if (ig != null && !ig.isEmpty() && c.contains(ig.toLowerCase(Locale.ROOT))) {
+                        skip = true;
+                        break;
+                    }
+                }
+                if (skip) continue;
+                if (modChannels.length() > 0) modChannels.append(", ");
+                modChannels.append(ch);
+            }
+            if (modChannels.length() > 0) {
+                plugin.violations().flag(p, "client-spoof", plugin.num("client-spoof", "vl", 10),
+                        "khai brand vanilla nhưng có kênh mod: " + modChannels);
             }
         }
     }

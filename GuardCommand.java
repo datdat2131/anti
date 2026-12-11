@@ -58,6 +58,7 @@ final class GuardCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage("§7Client: §e" + (d.brand == null ? "(chưa biết)" : d.brand)
                         + " §7| Ping: §f" + t.getPing() + "ms");
                 sender.sendMessage("§7Kênh mod: §f" + (d.channels.isEmpty() ? "(không)" : String.join(", ", d.channels)));
+                sender.sendMessage("§7Mod hack đã dò thấy: " + (d.mods.isEmpty() ? "§a(không)" : "§c" + String.join(", ", d.mods)));
                 boolean any = false;
                 for (Map.Entry<String, Double> e : d.vl.entrySet()) {
                     if (e.getValue() <= 0.01) continue;
@@ -65,6 +66,40 @@ final class GuardCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage("§7 • §c" + e.getKey() + " §7VL: §f" + String.format(Locale.ROOT, "%.1f", e.getValue()));
                 }
                 if (!any) sender.sendMessage("§aKhông có vi phạm nào đang tính.");
+                return true;
+            }
+            case "scan": {
+                if (!admin) {
+                    sender.sendMessage("§cBạn không có quyền dùng lệnh này.");
+                    return true;
+                }
+                if (args.length < 2) {
+                    sender.sendMessage("§eDùng: /ag scan <người chơi>  (hoặc /ag scanall)");
+                    return true;
+                }
+                Player t = Bukkit.getPlayerExact(args[1]);
+                if (t == null) {
+                    sender.sendMessage("§cNgười chơi không online.");
+                    return true;
+                }
+                plugin.data(t).mods.clear();
+                sender.sendMessage(plugin.scanner().scan(t)
+                        ? "§aĐang dò mod của " + t.getName() + "... kết quả sẽ báo trong vài giây."
+                        : "§cKhông dò được (đang dò, người chơi Bedrock, hoặc chưa cấu hình khóa dịch).");
+                return true;
+            }
+            case "scanall": {
+                if (!admin) {
+                    sender.sendMessage("§cBạn không có quyền dùng lệnh này.");
+                    return true;
+                }
+                int n = 0;
+                for (Player t : Bukkit.getOnlinePlayers()) {
+                    if (t.hasPermission("astraguard.bypass")) continue;
+                    plugin.data(t).mods.clear();
+                    if (plugin.scanner().scan(t)) n++;
+                }
+                sender.sendMessage("§aĐang dò mod của §f" + n + " §angười chơi online...");
                 return true;
             }
             case "clients": {
@@ -109,8 +144,9 @@ final class GuardCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage("§6===== AstraGuard =====");
                 sender.sendMessage("§e/ag alerts §7- bật / tắt nhận cảnh báo");
                 sender.sendMessage("§e/ag clients §7- xem client (brand) của mọi người chơi online");
-                sender.sendMessage("§e/ag info <người chơi> §7- client, kênh mod, VL");
+                sender.sendMessage("§e/ag info <người chơi> §7- client, kênh mod, mod hack đã dò thấy, VL");
                 if (admin) {
+                    sender.sendMessage("§e/ag scan <người chơi> §7- dò mod bằng khóa dịch ngay (scanall = tất cả)");
                     sender.sendMessage("§e/ag clear <người chơi> §7- xóa VL");
                     sender.sendMessage("§e/ag reload §7- tải lại config");
                 }
@@ -123,8 +159,8 @@ final class GuardCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            out.addAll(Arrays.asList("alerts", "clients", "info", "clear", "reload", "help"));
-        } else if (args.length == 2 && (args[0].equalsIgnoreCase("info") || args[0].equalsIgnoreCase("clear"))) {
+            out.addAll(Arrays.asList("alerts", "clients", "info", "scan", "scanall", "clear", "reload", "help"));
+        } else if (args.length == 2 && (args[0].equalsIgnoreCase("info") || args[0].equalsIgnoreCase("clear") || args[0].equalsIgnoreCase("scan"))) {
             for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
         }
         String prefix = args.length == 0 ? "" : args[args.length - 1].toLowerCase(Locale.ROOT);

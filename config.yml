@@ -20,8 +20,11 @@ punish:
 #  Lưu ý: nhiều hack client GIẢ brand thành "vanilla", nên đây chỉ là lớp phụ.
 # ----------------------------------------------------------------------
 client:
-  notify-join: true        # báo nhân viên client của người chơi khi vào server
+  notify-join: true        # báo nhân viên client của người chơi khi vào server (có đánh dấu "có mod")
   notify-vanilla: false    # true = báo cả người dùng vanilla
+  brand-mode: blacklist    # blacklist = chặn các brand trong blocked-brands | whitelist = CHỈ cho brand trong allowed-brands
+  allowed-brands:          # dùng khi brand-mode: whitelist
+    - vanilla
   blocked-brands:          # tên client chứa các từ này sẽ bị tính vi phạm (không phân biệt hoa thường)
     - wurst
     - meteor
@@ -36,10 +39,26 @@ client:
     - future
     - inertia
     - kami
+    - thunder
   blocked-channels:        # kênh mod bị chặn (vd World Downloader - ăn cắp bản đồ)
     - wdl:init
     - wdl|init
     - wdl:request
+  ignored-channels: []     # kênh mod hợp lệ bạn muốn bỏ qua khi kiểm tra "giả brand vanilla"
+
+  # DÒ MOD BẰNG KHÓA DỊCH - không bị giả brand / giả kênh đánh lừa (Meteor ServerSpoof, ThunderHack ClientSpoof...)
+  # Server mở một cái đe có tên vật phẩm là khóa dịch của mod; máy người chơi tự dịch bằng file ngôn ngữ của mod đã cài
+  # rồi gửi chữ đã dịch về. Mod có cài -> chữ đã dịch; không cài -> trả lại đúng khóa gốc.
+  # Người chơi sẽ thấy cái đe nháy lên rất nhanh (chưa tới 1 giây) khi bị dò, một lần khi vào server.
+  translation-check:
+    enabled: true
+    delay-ticks: 80        # dò sau khi vào server bấy nhiêu tick (20 tick = 1 giây)
+    timeout-ticks: 20      # đợi trả lời mỗi khóa tối đa bấy nhiêu tick (client không trả lời thì bỏ qua)
+    keys:                  # định dạng "Tên mod|khóa dịch". Thêm mod khác: tìm khóa trong file lang của mod đó
+      - "Meteor Client|key.meteor-client.open-gui"
+      - "Meteor Client|key.meteor-client.open-commands"
+      - "ThunderHack|descriptions.combat.aura"
+      - "ThunderHack|descriptions.combat.antilegitmiss"
 
 # ----------------------------------------------------------------------
 #  Từng loại kiểm tra. punish-vl: đạt VL này thì chạy commands (khi punish.enabled: true)
@@ -58,6 +77,17 @@ checks:
     punish-vl: 10
     commands:
       - "kick {player} Phat hien mod bi cam"
+  mod-detected:            # dò thấy mod hack bằng khóa dịch (chắc chắn nhất)
+    enabled: true
+    vl: 20
+    punish-vl: 20
+    commands:
+      - "kick {player} Phat hien mod hack tren may"
+  client-spoof:            # khai brand vanilla nhưng lại có kênh mod (có thể là giả brand, nhưng cũng có thể là mod hợp lệ -> chỉ cảnh báo)
+    enabled: true
+    vl: 10
+    punish-vl: 0
+    commands: []
 
   speed:
     enabled: true
@@ -82,10 +112,24 @@ checks:
     commands:
       - "kick {player} Phat hien hack (Reach)"
 
+  hitbox:                  # đòn trúng dù tia nhìn lệch khỏi hộp va chạm thật (hack phóng to hitbox)
+    enabled: true
+    tolerance: 0.35        # dung sai cơ bản (block) - tự cộng thêm theo ping vì mục tiêu có thể vừa di chuyển
+    ping-extra-max: 0.8    # dung sai cộng thêm tối đa theo ping
+    strikes: 3             # số đòn lệch trong 10 giây mới tính vi phạm
+    punish-vl: 12
+    commands:
+      - "kick {player} Phat hien hack (Hitbox)"
+
   killaura:
     enabled: true
-    max-angle: 100.0       # đánh mục tiêu lệch hướng nhìn quá bấy nhiêu độ (nhiều lần liên tiếp)
+    max-angle: 75.0        # đánh lệch hướng nhìn (tới điểm gần nhất của mục tiêu) quá bấy nhiêu độ, nhiều lần liên tiếp
     multi-targets: 3       # đánh từ bấy nhiêu mục tiêu KHÁC NHAU trong 0.6 giây
+    wall-strikes: 3        # số đòn đánh XUYÊN BLOCK trong 10 giây mới tính vi phạm
+    snap-yaw: 70.0         # giật đầu lớn hơn bấy nhiêu độ ngay trước đòn đánh ...
+    snap-back-yaw: 45.0    # ... rồi lại giật ngược lớn hơn bấy nhiêu độ trong 0.25 giây = aim snap (cần 3 lần)
+    ratio-min-hits: 14     # xét tỉ lệ trúng khi đã đánh trúng người chơi từng này đòn trong 12 giây
+    ratio-max: 0.93        # tỉ lệ trúng / vung tay cao hơn mức này bị nghi (đánh không vung tay thì tính luôn)
     punish-vl: 12
     commands:
       - "kick {player} Phat hien hack (KillAura)"

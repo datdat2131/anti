@@ -1,5 +1,5 @@
 name: AstraGuard
-version: 0.1.0
+version: 0.2.0
 main: vn.astraguard.AstraGuard
 api-version: '1.21'
 description: Phat hien hack client / mod gian lan (fly, speed, reach, killaura, autoclicker, client brand)

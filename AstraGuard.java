@@ -19,12 +19,15 @@ public final class AstraGuard extends JavaPlugin {
 
     private final Map<UUID, PlayerData> data = new HashMap<>();
     private Violations violations;
+    private TranslationScanner scanner;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         violations = new Violations(this);
 
+        scanner = new TranslationScanner(this);
+        Bukkit.getPluginManager().registerEvents(scanner, this);
         Bukkit.getPluginManager().registerEvents(new ClientListener(this), this);
         Bukkit.getPluginManager().registerEvents(new MovementListener(this), this);
         Bukkit.getPluginManager().registerEvents(new CombatListener(this), this);
@@ -47,6 +50,10 @@ public final class AstraGuard extends JavaPlugin {
 
     public Violations violations() {
         return violations;
+    }
+
+    TranslationScanner scanner() {
+        return scanner;
     }
 
     public PlayerData data(Player p) {
